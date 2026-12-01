@@ -1,0 +1,1 @@
+# EduGard Core Package

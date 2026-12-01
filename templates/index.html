@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduGard AI - Smart Campus Surveillance & Student Attendance</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- ================= SIDEBAR ================= -->
+        <aside class="sidebar">
+            <div class="brand-logo">
+                <div class="brand-icon">
+                    <i class="fas fa-shield-halved"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>EduGard</h1>
+                    <span class="brand-badge">AI Surveillance</span>
+                </div>
+            </div>
+
+            <ul class="nav-menu">
+                <li>
+                    <a class="nav-item active" data-tab="surveillance">
+                        <i class="fas fa-video"></i>
+                        <span>Surveillance Hub</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item" data-tab="logs">
+                        <i class="fas fa-list-check"></i>
+                        <span>Entry History Logs</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item" data-tab="students">
+                        <i class="fas fa-user-graduate"></i>
+                        <span>Student Directory</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item" data-tab="schedules">
+                        <i class="fas fa-calendar-days"></i>
+                        <span>Class Schedules</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item" data-tab="analytics">
+                        <i class="fas fa-chart-pie"></i>
+                        <span>Analytics & Trends</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item" data-tab="settings">
+                        <i class="fas fa-sliders"></i>
+                        <span>System Settings</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <div class="system-status-pill">
+                    <div class="status-indicator">
+                        <div class="pulse-dot"></div>
+                        <span>AI Engine Active</span>
+                    </div>
+                    <span id="cameraFpsBadge" style="font-family: monospace; font-size: 11px; color: var(--accent-cyan);">30 FPS</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ================= MAIN CONTENT WRAPPER ================= -->
+        <main class="main-wrapper">
+            
+            <!-- Top Header -->
+            <header class="top-header">
+                <div class="header-title">
+                    <h2>Smart Campus Surveillance & Attendance</h2>
+                    <p>Real-time AI Face Recognition & Schedule Violation Detection</p>
+                </div>
+                <div class="header-actions">
+                    <div class="clock-widget" id="liveClock">--:--:--</div>
+                    <button class="btn-icon" id="btnToggleMute" title="Toggle Alert Siren Sound">
+                        <i class="fas fa-volume-high"></i>
+                    </button>
+                    <button class="btn-icon" id="btnToggleOverlay" title="Toggle AI Bounding Box Overlays">
+                        <i class="fas fa-draw-polygon"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Scrollable View Container -->
+            <div class="view-container">
+
+                <!-- 1. TAB: SURVEILLANCE HUB -->
+                <section class="tab-pane active" id="tab-surveillance">
+                    
+                    <!-- Stats Grid -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-info">
+                                <h3>Total Scans Today</h3>
+                                <div class="stat-number" id="statTotalScans">0</div>
+                            </div>
+                            <div class="stat-icon"><i class="fas fa-fingerprint"></i></div>
+                        </div>
+
+                        <div class="stat-card danger">
+                            <div class="stat-info">
+                                <h3>Schedule Violations</h3>
+                                <div class="stat-number" id="statViolations">0</div>
+                            </div>
+                            <div class="stat-icon"><i class="fas fa-triangle-exclamation"></i></div>
+                        </div>
+
+                        <div class="stat-card success">
+                            <div class="stat-info">
+                                <h3>Enrolled Students</h3>
+                                <div class="stat-number" id="statStudents">0</div>
+                            </div>
+                            <div class="stat-icon"><i class="fas fa-user-check"></i></div>
+                        </div>
+
+                        <div class="stat-card purple">
+                            <div class="stat-info">
+                                <h3>Active Schedules</h3>
+                                <div class="stat-number" id="statClasses">0</div>
+                            </div>
+                            <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                        </div>
+                    </div>
+
+                    <!-- Surveillance Main Grid (Camera + Live Feed) -->
+                    <div class="surveillance-grid">
+                        
+                        <!-- Live Camera Stream Panel -->
+                        <div class="camera-panel">
+                            <div class="panel-header">
+                                <div class="panel-title">
+                                    <i class="fas fa-camera"></i>
+                                    <span>Live Camera Surveillance Feed</span>
+                                </div>
+                                <div class="live-badge">
+                                    <div class="rec-dot"></div>
+                                    <span>LIVE MONITOR</span>
+                                </div>
+                            </div>
+
+                            <div class="video-frame-wrapper">
+                                <img src="/video_feed" class="video-stream-img" alt="EduGard Video Stream" 
+                                     onerror="this.parentElement.innerHTML='<div style=\'color:#ef4444; padding:20px; text-align:center;\'><i class=\'fas fa-video-slash\' style=\'font-size:32px; margin-bottom:10px; display:block;\'></i> Camera feed unavailable. Ensure camera is plugged in.</div>'">
+                            </div>
+
+                            <div class="camera-controls">
+                                <button class="btn btn-primary" id="btnManualSnapshot">
+                                    <i class="fas fa-camera-retro"></i> Capture Snapshot
+                                </button>
+                                <div style="display:flex; gap:10px;">
+                                    <button class="btn btn-secondary" onclick="document.querySelector('[data-tab=\'students\']').click(); document.getElementById('btnOpenAddStudent').click();">
+                                        <i class="fas fa-user-plus"></i> Enroll Student
+                                    </button>
+                                    <a href="/api/export/csv" class="btn btn-secondary">
+                                        <i class="fas fa-file-arrow-down"></i> Export Logs
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Live Events Feed Panel -->
+                        <div class="live-events-panel">
+                            <div class="panel-header">
+                                <div class="panel-title">
+                                    <i class="fas fa-bolt" style="color: #f59e0b;"></i>
+                                    <span>Real-Time Entry Feed</span>
+                                </div>
+                                <span style="font-size:11px; color:var(--text-dim); font-weight:600;">LIVE STREAM</span>
+                            </div>
+
+                            <div class="events-scroll-container" id="liveEventsContainer">
+                                <p style="color:var(--text-dim); text-align:center; padding:30px;">
+                                    <i class="fas fa-radar fa-spin" style="font-size:24px; display:block; margin-bottom:10px;"></i>
+                                    Monitoring campus entries...
+                                </p>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- 2. TAB: ENTRY HISTORY LOGS -->
+                <section class="tab-pane" id="tab-logs">
+                    <div class="table-panel">
+                        <div class="table-toolbar">
+                            <div class="filters-group">
+                                <input type="text" class="input-control" id="logSearchInput" placeholder="Search student or roll no..." style="min-width: 220px;">
+                                <select class="input-control" id="logStatusFilter">
+                                    <option value="ALL">All Statuses</option>
+                                    <option value="VIOLATION">Violations Only</option>
+                                    <option value="FREE_TIME">Free Time / Authorized</option>
+                                    <option value="UNREGISTERED">Unregistered Persons</option>
+                                </select>
+                                <input type="date" class="input-control" id="logDateFilter">
+                            </div>
+
+                            <div style="display:flex; gap:10px; align-items:center;">
+                                <a href="/api/export/csv" class="btn btn-primary">
+                                    <i class="fas fa-download"></i> Export CSV
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="data-table-wrapper">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>#ID</th>
+                                        <th>Snapshot</th>
+                                        <th>Student & Roll</th>
+                                        <th>Timestamp</th>
+                                        <th>Status</th>
+                                        <th>Class Scheduled</th>
+                                        <th>Email Alert</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="entryLogsTableBody">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px;">
+                            <span id="logPageIndicator" style="font-size:12px; color:var(--text-muted);">Showing 0 of 0</span>
+                            <div style="display:flex; gap:8px;">
+                                <button class="btn btn-secondary" id="btnPrevLogs"><i class="fas fa-chevron-left"></i> Prev</button>
+                                <button class="btn btn-secondary" id="btnNextLogs">Next <i class="fas fa-chevron-right"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. TAB: STUDENT DIRECTORY -->
+                <section class="tab-pane" id="tab-students">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                        <div>
+                            <h3 style="font-family:'Outfit', sans-serif; font-size:18px; color:#fff;">Registered Students</h3>
+                            <p style="font-size:12px; color:var(--text-muted);">Profiles and face recognition enrollment records</p>
+                        </div>
+                        <button class="btn btn-primary" id="btnOpenAddStudent">
+                            <i class="fas fa-plus"></i> Register New Student
+                        </button>
+                    </div>
+
+                    <div class="students-grid" id="studentsGrid">
+                        <!-- Populated via JS -->
+                    </div>
+                </section>
+
+                <!-- 4. TAB: CLASS SCHEDULES -->
+                <section class="tab-pane" id="tab-schedules">
+                    <div class="table-panel">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                            <div>
+                                <h3 style="font-family:'Outfit', sans-serif; font-size:18px; color:#fff;">Campus Timetable & Schedules</h3>
+                                <p style="font-size:12px; color:var(--text-muted);">Define class hours to trigger automated roaming alerts</p>
+                            </div>
+                            <button class="btn btn-primary" id="btnOpenAddSchedule">
+                                <i class="fas fa-plus"></i> Add Class Schedule
+                            </button>
+                        </div>
+
+                        <div class="data-table-wrapper">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Student</th>
+                                        <th>Class Name</th>
+                                        <th>Room</th>
+                                        <th>Days</th>
+                                        <th>Time Interval</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="schedulesTableBody">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. TAB: ANALYTICS & TRENDS -->
+                <section class="tab-pane" id="tab-analytics">
+                    <div style="display:grid; grid-template-columns: 1.6fr 1fr; gap:20px;">
+                        <div class="table-panel">
+                            <h3 style="font-family:'Outfit', sans-serif; font-size:16px; margin-bottom:16px; color:#fff;">
+                                <i class="fas fa-chart-column" style="color:var(--accent-cyan);"></i> Hourly Entry & Violation Distribution
+                            </h3>
+                            <div style="height: 320px;">
+                                <canvas id="hourlyTrafficChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="table-panel">
+                            <h3 style="font-family:'Outfit', sans-serif; font-size:16px; margin-bottom:16px; color:#fff;">
+                                <i class="fas fa-chart-pie" style="color:var(--accent-violet);"></i> Attendance Compliance Ratio
+                            </h3>
+                            <div style="height: 320px; position:relative;">
+                                <canvas id="statusDonutChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. TAB: SYSTEM SETTINGS -->
+                <section class="tab-pane" id="tab-settings">
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; max-width: 1000px; margin: 0 auto;">
+                        <div class="table-panel">
+                            <h3 style="font-family:'Outfit', sans-serif; font-size:18px; color:#fff; margin-bottom:16px;">
+                                <i class="fas fa-sliders" style="color:var(--accent-cyan);"></i> Security & Notification Settings
+                            </h3>
+
+                            <form id="formSettings">
+                                <div class="form-group">
+                                    <label class="form-label">Alert Email Recipient</label>
+                                    <input type="text" class="form-control" name="alert_email_to" id="setting_alert_email_to">
+                                    <small style="color:var(--text-dim); font-size:11px;">e.g., Security Office &lt;prince.pk962004@gmail.com&gt;</small>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Mailgun API Key</label>
+                                    <input type="password" class="form-control" name="mailgun_api_key" id="setting_mailgun_api_key">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Mailgun Domain</label>
+                                    <input type="text" class="form-control" name="mailgun_domain" id="setting_mailgun_domain">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Email Alert Cooldown (Seconds)</label>
+                                    <input type="number" class="form-control" name="alert_cooldown" id="setting_alert_cooldown" min="10" max="7200">
+                                    <small style="color:var(--text-dim); font-size:11px;">Prevents duplicate alert emails for the same student.</small>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Face Recognition Tolerance (0.4 - 0.7)</label>
+                                    <input type="number" step="0.05" min="0.3" max="0.8" class="form-control" name="recognition_tolerance" id="setting_recognition_tolerance">
+                                    <small style="color:var(--text-dim); font-size:11px;">Lower = stricter matching, Higher = more lenient (default 0.55).</small>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary" style="width:100%; padding:12px; margin-top:10px;">
+                                    <i class="fas fa-save"></i> Save Settings
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Email API Tester & Manual Dispatch -->
+                        <div class="table-panel">
+                            <h3 style="font-family:'Outfit', sans-serif; font-size:18px; color:#fff; margin-bottom:16px;">
+                                <i class="fas fa-paper-plane" style="color:var(--accent-violet);"></i> Email API Tester
+                            </h3>
+                            <p style="font-size:12px; color:var(--text-muted); margin-bottom:16px;">
+                                Send instant manual notifications or test your Mailgun API connection:
+                            </p>
+
+                            <form id="formSendEmailApi">
+                                <div class="form-group">
+                                    <label class="form-label">Recipient Email</label>
+                                    <input type="email" class="form-control" name="to" id="apiTestEmailTo" placeholder="student@example.com (or leave blank for default)">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Subject</label>
+                                    <input type="text" class="form-control" name="subject" id="apiTestSubject" value="[EduGard API] Test Security Alert">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Message Body</label>
+                                    <textarea class="form-control" name="message" id="apiTestMessage" rows="4" style="resize:vertical;">This is a test notification sent directly via the EduGard Email API endpoint.</textarea>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary" id="btnTestSendEmail" style="width:100%; padding:12px;">
+                                    <i class="fas fa-paper-plane"></i> Send Test Email via API
+                                </button>
+                            </form>
+
+                            <div id="emailApiResponseBox" style="display:none; margin-top:14px; padding:12px; border-radius:8px; font-size:12px; font-family:monospace;"></div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ================= MODAL: REGISTER STUDENT ================= -->
+    <div class="modal-overlay" id="modalAddStudent">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title"><i class="fas fa-user-plus" style="color:var(--accent-cyan);"></i> Enroll New Student</div>
+                <button class="btn-icon" id="btnCloseAddStudent"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="formAddStudent">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="form-label">Student Full Name *</label>
+                        <input type="text" class="form-control" name="name" required placeholder="e.g. Prince kumar">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Roll Number / ID *</label>
+                        <input type="text" class="form-control" name="roll_no" required placeholder="e.g. CS-2024-001">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Department / Branch</label>
+                        <input type="text" class="form-control" name="department" value="Computer Science & AI">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" class="form-control" name="email" placeholder="student@university.edu">
+                    </div>
+
+                    <!-- Photo Upload or Live Camera -->
+                    <div class="form-group">
+                        <label class="form-label">Reference Face Photo</label>
+                        <input type="file" class="form-control" name="photo" accept="image/*">
+                        <input type="hidden" name="captured_image" id="studentCapturedImage">
+                        
+                        <div style="margin-top: 10px; display: flex; gap: 8px;">
+                            <button type="button" class="btn btn-secondary" id="btnStartStudentCam" style="font-size:12px;">
+                                <i class="fas fa-camera"></i> Use Webcam Capture
+                            </button>
+                        </div>
+
+                        <!-- Webcam live capture box -->
+                        <div id="studentCamContainer" style="display:none; margin-top:12px; background:#000; border-radius:8px; overflow:hidden; text-align:center;">
+                            <video id="studentCamVideo" style="width:100%; max-height:220px;" autoplay playsinline></video>
+                            <canvas id="studentCamCanvas" style="display:none;"></canvas>
+                            <button type="button" class="btn btn-primary" id="btnCaptureStudentPhoto" style="margin:8px; font-size:12px;">
+                                <i class="fas fa-camera-retro"></i> Snap Photo
+                            </button>
+                        </div>
+
+                        <img id="studentPhotoPreview" style="display:none; width:80px; height:80px; border-radius:8px; object-fit:cover; margin-top:10px; border:2px solid var(--accent-cyan);" alt="Preview">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-user-plus"></i> Save & Enroll
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: ADD SCHEDULE ================= -->
+    <div class="modal-overlay" id="modalAddSchedule">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title"><i class="fas fa-calendar-plus" style="color:var(--accent-cyan);"></i> Add Class Schedule</div>
+                <button class="btn-icon" id="btnCloseAddSchedule"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="formAddSchedule">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="form-label">Select Student *</label>
+                        <select class="form-control" name="student_id" id="schedStudentSelect" required>
+                            <!-- Populated via JS -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Class Name *</label>
+                        <input type="text" class="form-control" name="class_name" required placeholder="e.g. Math 101, Operating Systems">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Classroom / Hall</label>
+                        <input type="text" class="form-control" name="classroom" value="Room 101">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Days</label>
+                        <input type="text" class="form-control" name="days" value="Mon,Tue,Wed,Thu,Fri,Sat,Sun">
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                        <div class="form-group">
+                            <label class="form-label">Start Time (24h) *</label>
+                            <input type="time" class="form-control" name="class_start_time" required value="09:00">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">End Time (24h) *</label>
+                            <input type="time" class="form-control" name="class_end_time" required value="18:00">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Schedule
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: SNAPSHOT LIGHTBOX ================= -->
+    <div class="modal-overlay" id="modalLightbox" onclick="closeLightbox()">
+        <button class="btn-icon" style="position: absolute; top: 24px; right: 24px; z-index: 120; background: rgba(0,0,0,0.8); border: 1px solid var(--border-glass);" onclick="closeLightbox()">
+            <i class="fas fa-times"></i>
+        </button>
+        <img src="" id="lightboxImg" class="lightbox-img" alt="Enlarged Snapshot" onclick="event.stopPropagation()">
+    </div>
+
+    <!-- Custom Scripts -->
+    <script src="{{ url_for('static', filename='js/audio.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

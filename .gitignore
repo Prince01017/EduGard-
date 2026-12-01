@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Local Database & Runtime Media
+*.db
+*.sqlite
+*.sqlite3
+static/snapshots/*
+!static/snapshots/.gitkeep
+static/uploads/*
+!static/uploads/.gitkeep
+Prince.png
+
+# Editor & Local Scratch Files
+.vscode/
+.idea/
+chut.py
